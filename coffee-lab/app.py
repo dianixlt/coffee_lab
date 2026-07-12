@@ -3,7 +3,7 @@ import sqlite3
 import os
 
 app = Flask(__name__)
-app.secret_key = 'coffeelab-2024'
+app.secret_key = os.environ.get('SECRET_KEY', 'coffeelab-dev-only')
 DB = os.path.join(os.path.dirname(__file__), 'coffeelab.db')
 
 
@@ -276,6 +276,9 @@ def learning():
     return render_template('learning.html', active='learning')
 
 
+# La base de datos se inicializa también al importar (necesario para
+# servidores WSGI como gunicorn/PythonAnywhere, que no ejecutan __main__)
+init_db()
+
 if __name__ == '__main__':
-    init_db()
     app.run(debug=True, port=5000)
