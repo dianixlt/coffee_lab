@@ -22,21 +22,13 @@ def init_db():
             roaster TEXT,
             pais_origen TEXT,
             proceso TEXT,
+            varietal TEXT,
+            gramaje REAL,
             perfil_taza TEXT,
-            fecha_compra TEXT,
+            notas_adicionales TEXT,
+            fecha_tostado TEXT,
             estado TEXT DEFAULT 'en_stock',
             puntuacion REAL
-        );
-        CREATE TABLE IF NOT EXISTS recetas (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            cafe_id INTEGER,
-            metodo TEXT,
-            dosis_cafe REAL,
-            agua_ml INTEGER,
-            temperatura INTEGER,
-            tiempo_total TEXT,
-            notas TEXT,
-            FOREIGN KEY (cafe_id) REFERENCES cafes(id)
         );
         CREATE TABLE IF NOT EXISTS equipo (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -51,13 +43,57 @@ def init_db():
             cafe_id INTEGER,
             metodo TEXT,
             fecha TEXT,
+            dosis_cafe REAL,
+            agua_ml INTEGER,
+            temperatura INTEGER,
+            tiempo_total TEXT,
+            es_receta_afinada INTEGER DEFAULT 0,
             notas TEXT,
             puntuacion REAL,
             FOREIGN KEY (cafe_id) REFERENCES cafes(id)
         );
     """)
+    # Migración: agrega/renombra columnas en bases de datos ya existentes
+    # (CREATE TABLE IF NOT EXISTS no altera tablas que ya existen).
+    for stmt in (
+        'ALTER TABLE cafes ADD COLUMN varietal TEXT',
+        'ALTER TABLE cafes ADD COLUMN gramaje REAL',
+        'ALTER TABLE cafes ADD COLUMN notas_adicionales TEXT',
+        'ALTER TABLE cafes RENAME COLUMN fecha_compra TO fecha_tostado',
+        'ALTER TABLE sesiones ADD COLUMN dosis_cafe REAL',
+        'ALTER TABLE sesiones ADD COLUMN agua_ml INTEGER',
+        'ALTER TABLE sesiones ADD COLUMN temperatura INTEGER',
+        'ALTER TABLE sesiones ADD COLUMN tiempo_total TEXT',
+        'ALTER TABLE sesiones ADD COLUMN es_receta_afinada INTEGER DEFAULT 0',
+    ):
+        try:
+            con.execute(stmt)
+        except sqlite3.OperationalError:
+            pass
+    # Fusión Recetas → Sesiones: la sección "Recetas" se elimina porque
+    # duplicaba estos mismos campos. Sus filas pasan a sesiones marcadas
+    # como receta afinada (sin fecha propia). Se ejecuta una sola vez: tras
+    # migrar, se elimina la tabla recetas, así que en runs futuros el SELECT
+    # falla con OperationalError y el bloque no hace nada.
+    try:
+        con.execute("""
+            INSERT INTO sesiones (cafe_id,metodo,dosis_cafe,agua_ml,temperatura,tiempo_total,notas,es_receta_afinada)
+            SELECT cafe_id,metodo,dosis_cafe,agua_ml,temperatura,tiempo_total,notas,1 FROM recetas
+        """)
+        con.execute('DROP TABLE recetas')
+    except sqlite3.OperationalError:
+        pass
     con.commit()
     con.close()
+
+
+def resolve_proceso(form):
+    """El select de proceso incluye una opción 'otro' que revela un campo de
+    texto libre; si se eligió, usamos ese texto como el proceso real."""
+    proceso = form.get('proceso', '')
+    if proceso == 'otro':
+        return form.get('proceso_otro', '').strip() or 'otro'
+    return proceso
 
 
 # ── INDEX ──────────────────────────────────────────────────────────────────
@@ -79,9 +115,12 @@ def cafes():
 def add_cafe():
     con = db()
     con.execute(
-        'INSERT INTO cafes (nombre,roaster,pais_origen,proceso,perfil_taza,fecha_compra,estado,puntuacion) VALUES (?,?,?,?,?,?,?,?)',
+        'INSERT INTO cafes (nombre,roaster,pais_origen,proceso,varietal,gramaje,perfil_taza,notas_adicionales,fecha_tostado,estado,puntuacion) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
         (request.form['nombre'], request.form['roaster'], request.form['pais_origen'],
-         request.form['proceso'], request.form['perfil_taza'], request.form['fecha_compra'],
+         resolve_proceso(request.form), request.form.get('varietal', ''),
+         request.form['gramaje'] or None,
+         request.form['perfil_taza'], request.form.get('notas_adicionales', ''),
+         request.form['fecha_tostado'],
          request.form['estado'], request.form['puntuacion'] or None)
     )
     con.commit(); con.close()
@@ -94,9 +133,12 @@ def edit_cafe(id):
     con = db()
     if request.method == 'POST':
         con.execute(
-            'UPDATE cafes SET nombre=?,roaster=?,pais_origen=?,proceso=?,perfil_taza=?,fecha_compra=?,estado=?,puntuacion=? WHERE id=?',
+            'UPDATE cafes SET nombre=?,roaster=?,pais_origen=?,proceso=?,varietal=?,gramaje=?,perfil_taza=?,notas_adicionales=?,fecha_tostado=?,estado=?,puntuacion=? WHERE id=?',
             (request.form['nombre'], request.form['roaster'], request.form['pais_origen'],
-             request.form['proceso'], request.form['perfil_taza'], request.form['fecha_compra'],
+             resolve_proceso(request.form), request.form.get('varietal', ''),
+             request.form['gramaje'] or None,
+             request.form['perfil_taza'], request.form.get('notas_adicionales', ''),
+             request.form['fecha_tostado'],
              request.form['estado'], request.form['puntuacion'] or None, id)
         )
         con.commit(); con.close()
@@ -114,60 +156,6 @@ def delete_cafe(id):
     con.commit(); con.close()
     flash('Café eliminado.', 'info')
     return redirect(url_for('cafes'))
-
-
-# ── RECETAS ────────────────────────────────────────────────────────────────
-@app.route('/recetas')
-def recetas():
-    con = db()
-    rows = con.execute(
-        'SELECT r.*, c.nombre as cafe_nombre FROM recetas r LEFT JOIN cafes c ON r.cafe_id=c.id ORDER BY r.id DESC'
-    ).fetchall()
-    cafes_list = con.execute('SELECT id, nombre FROM cafes ORDER BY nombre').fetchall()
-    con.close()
-    return render_template('recetas.html', recetas=rows, cafes=cafes_list, active='recetas')
-
-
-@app.route('/recetas/add', methods=['POST'])
-def add_receta():
-    con = db()
-    con.execute(
-        'INSERT INTO recetas (cafe_id,metodo,dosis_cafe,agua_ml,temperatura,tiempo_total,notas) VALUES (?,?,?,?,?,?,?)',
-        (request.form['cafe_id'] or None, request.form['metodo'],
-         request.form['dosis_cafe'] or None, request.form['agua_ml'] or None,
-         request.form['temperatura'] or None, request.form['tiempo_total'], request.form['notas'])
-    )
-    con.commit(); con.close()
-    flash('Receta agregada.', 'success')
-    return redirect(url_for('recetas'))
-
-
-@app.route('/recetas/edit/<int:id>', methods=['GET', 'POST'])
-def edit_receta(id):
-    con = db()
-    if request.method == 'POST':
-        con.execute(
-            'UPDATE recetas SET cafe_id=?,metodo=?,dosis_cafe=?,agua_ml=?,temperatura=?,tiempo_total=?,notas=? WHERE id=?',
-            (request.form['cafe_id'] or None, request.form['metodo'],
-             request.form['dosis_cafe'] or None, request.form['agua_ml'] or None,
-             request.form['temperatura'] or None, request.form['tiempo_total'], request.form['notas'], id)
-        )
-        con.commit(); con.close()
-        flash('Receta actualizada.', 'success')
-        return redirect(url_for('recetas'))
-    receta = con.execute('SELECT * FROM recetas WHERE id=?', (id,)).fetchone()
-    cafes_list = con.execute('SELECT id, nombre FROM cafes ORDER BY nombre').fetchall()
-    con.close()
-    return render_template('edit_receta.html', receta=receta, cafes=cafes_list, active='recetas')
-
-
-@app.route('/recetas/delete/<int:id>', methods=['POST'])
-def delete_receta(id):
-    con = db()
-    con.execute('DELETE FROM recetas WHERE id=?', (id,))
-    con.commit(); con.close()
-    flash('Receta eliminada.', 'info')
-    return redirect(url_for('recetas'))
 
 
 # ── EQUIPO ─────────────────────────────────────────────────────────────────
@@ -218,24 +206,30 @@ def delete_equipo(id):
     return redirect(url_for('equipo'))
 
 
-# ── SESIONES ───────────────────────────────────────────────────────────────
+# ── SESIONES (incluye recetas afinadas) ───────────────────────────────────
 @app.route('/sesiones')
 def sesiones():
     con = db()
-    rows = con.execute(
-        'SELECT s.*, c.nombre as cafe_nombre FROM sesiones s LEFT JOIN cafes c ON s.cafe_id=c.id ORDER BY s.fecha DESC, s.id DESC'
-    ).fetchall()
+    solo_afinadas = request.args.get('afinadas') == '1'
+    query = 'SELECT s.*, c.nombre as cafe_nombre FROM sesiones s LEFT JOIN cafes c ON s.cafe_id=c.id'
+    if solo_afinadas:
+        query += ' WHERE s.es_receta_afinada=1'
+    query += ' ORDER BY s.fecha DESC, s.id DESC'
+    rows = con.execute(query).fetchall()
     cafes_list = con.execute('SELECT id, nombre FROM cafes ORDER BY nombre').fetchall()
     con.close()
-    return render_template('sesiones.html', sesiones=rows, cafes=cafes_list, active='sesiones')
+    return render_template('sesiones.html', sesiones=rows, cafes=cafes_list, active='sesiones', solo_afinadas=solo_afinadas)
 
 
 @app.route('/sesiones/add', methods=['POST'])
 def add_sesion():
     con = db()
     con.execute(
-        'INSERT INTO sesiones (cafe_id,metodo,fecha,notas,puntuacion) VALUES (?,?,?,?,?)',
+        'INSERT INTO sesiones (cafe_id,metodo,fecha,dosis_cafe,agua_ml,temperatura,tiempo_total,es_receta_afinada,notas,puntuacion) VALUES (?,?,?,?,?,?,?,?,?,?)',
         (request.form['cafe_id'] or None, request.form['metodo'], request.form['fecha'],
+         request.form['dosis_cafe'] or None, request.form['agua_ml'] or None,
+         request.form['temperatura'] or None, request.form['tiempo_total'],
+         1 if request.form.get('es_receta_afinada') else 0,
          request.form['notas'], request.form['puntuacion'] or None)
     )
     con.commit(); con.close()
@@ -248,8 +242,11 @@ def edit_sesion(id):
     con = db()
     if request.method == 'POST':
         con.execute(
-            'UPDATE sesiones SET cafe_id=?,metodo=?,fecha=?,notas=?,puntuacion=? WHERE id=?',
+            'UPDATE sesiones SET cafe_id=?,metodo=?,fecha=?,dosis_cafe=?,agua_ml=?,temperatura=?,tiempo_total=?,es_receta_afinada=?,notas=?,puntuacion=? WHERE id=?',
             (request.form['cafe_id'] or None, request.form['metodo'], request.form['fecha'],
+             request.form['dosis_cafe'] or None, request.form['agua_ml'] or None,
+             request.form['temperatura'] or None, request.form['tiempo_total'],
+             1 if request.form.get('es_receta_afinada') else 0,
              request.form['notas'], request.form['puntuacion'] or None, id)
         )
         con.commit(); con.close()

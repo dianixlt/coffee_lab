@@ -27,12 +27,26 @@
       </div>
       <div class="form-group">
         <label>Proceso</label>
-        <select name="proceso">
+        <select name="proceso" data-otro-target="proceso-otro-wrap" onchange="toggleProcesoOtro(this)">
           <option value="">— seleccionar —</option>
           <option value="lavado">Lavado</option>
           <option value="natural">Natural</option>
           <option value="honey">Honey</option>
+          <option value="Anaerobic">Anaerobic</option>
+          <option value="Anaerobic Lavado">Anaerobic Lavado (Washed)</option>
+          <option value="Semi-lavado">Semi-lavado</option>
+          <option value="Maceración Carbónica">Maceración Carbónica</option>
+          <option value="Cofermentado">Cofermentado</option>
+          <option value="otro">Otro (especificar)…</option>
         </select>
+      </div>
+      <div class="form-group" id="proceso-otro-wrap" style="display:none;">
+        <label>Especificar Proceso</label>
+        <input type="text" name="proceso_otro" placeholder="Ej. XO Natural, Yeast Fermentation...">
+      </div>
+      <div class="form-group">
+        <label>Varietal</label>
+        <input type="text" name="varietal" placeholder="Ej. Gesha, Bourbon, Caturra, SL28...">
       </div>
       <div class="form-group">
         <label>Estado</label>
@@ -46,12 +60,20 @@
         <input type="number" name="puntuacion" min="1" max="10" step="0.5" placeholder="8.5">
       </div>
       <div class="form-group">
-        <label>Fecha de Compra</label>
-        <input type="date" name="fecha_compra">
+        <label>Fecha de Tostado</label>
+        <input type="date" name="fecha_tostado">
+      </div>
+      <div class="form-group">
+        <label>Gramaje del Paquete (g)</label>
+        <input type="number" name="gramaje" min="0" step="1" placeholder="Ej. 250">
       </div>
       <div class="form-group full">
         <label>Perfil de Taza / Notas de Cata</label>
         <textarea name="perfil_taza" placeholder="Ej. Durazno, jazmín, chocolate negro, acidez brillante, cuerpo sedoso..."></textarea>
+      </div>
+      <div class="form-group full">
+        <label>Notas Adicionales</label>
+        <textarea name="notas_adicionales" placeholder="Ej. Recomendado por..., comprar de nuevo, ajustar molienda la próxima vez..."></textarea>
       </div>
     </div>
     <div class="form-actions">
@@ -62,13 +84,21 @@
 
 {% if cafes %}
 <div class="cards-grid">
+  {% set known_procesos = ['lavado', 'natural', 'honey'] %}
   {% for c in cafes %}
   <div class="card">
     <div class="card-title">{{ c.nombre }}</div>
     <div class="card-subtitle">{{ c.roaster or '—' }} &nbsp;·&nbsp; {{ c.pais_origen or '—' }}</div>
     <div class="card-badges">
       {% if c.proceso %}
-        <span class="badge badge-{{ c.proceso }}">{{ c.proceso | title }}</span>
+        {% if c.proceso in known_procesos %}
+          <span class="badge badge-{{ c.proceso }}">{{ c.proceso | title }}</span>
+        {% else %}
+          <span class="badge badge-otro">{{ c.proceso }}</span>
+        {% endif %}
+      {% endif %}
+      {% if c.varietal %}
+        <span class="badge badge-otro">{{ c.varietal }}</span>
       {% endif %}
       <span class="badge badge-{{ c.estado }}">
         {{ 'En stock' if c.estado == 'en_stock' else 'Terminado' }}
@@ -79,6 +109,11 @@
       <strong>Notas:</strong> {{ c.perfil_taza }}
     </div>
     {% endif %}
+    {% if c.notas_adicionales %}
+    <div class="card-meta" style="margin-bottom: 10px;">
+      <strong>Notas adicionales:</strong> {{ c.notas_adicionales }}
+    </div>
+    {% endif %}
     <div class="card-meta" style="display:flex; align-items:center; gap:14px;">
       {% if c.puntuacion %}
         <span class="score">
@@ -86,8 +121,11 @@
           <span class="score-label">/10</span>
         </span>
       {% endif %}
-      {% if c.fecha_compra %}
-        <span>{{ c.fecha_compra }}</span>
+      {% if c.fecha_tostado %}
+        <span>Tostado: {{ c.fecha_tostado }}</span>
+      {% endif %}
+      {% if c.gramaje %}
+        <span>{{ c.gramaje | int }}g</span>
       {% endif %}
     </div>
     <div class="card-actions">

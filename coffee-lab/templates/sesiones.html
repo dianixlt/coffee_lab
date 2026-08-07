@@ -3,8 +3,8 @@
 
 <div class="page-header">
   <div>
-    <h1>Sesiones de Breo</h1>
-    <p>Log de cada preparación</p>
+    <h1>Recetas y Sesiones</h1>
+    <p>Log de cada preparación — marca tus recetas afinadas para tenerlas como referencia</p>
   </div>
   <button class="btn btn-primary" onclick="toggleForm(this, 'add-form')">+ Registrar</button>
 </div>
@@ -38,18 +38,45 @@
         <input type="date" name="fecha">
       </div>
       <div class="form-group">
+        <label>Dosis de Café (g)</label>
+        <input type="number" name="dosis_cafe" step="0.1" placeholder="15.0">
+      </div>
+      <div class="form-group">
+        <label>Agua (ml)</label>
+        <input type="number" name="agua_ml" placeholder="225">
+      </div>
+      <div class="form-group">
+        <label>Temperatura (°C)</label>
+        <input type="number" name="temperatura" min="70" max="100" placeholder="92">
+      </div>
+      <div class="form-group">
+        <label>Tiempo Total</label>
+        <input type="text" name="tiempo_total" placeholder="Ej. 3:30">
+      </div>
+      <div class="form-group">
         <label>Puntuación (1–10)</label>
         <input type="number" name="puntuacion" min="1" max="10" step="0.5" placeholder="8.0">
       </div>
+      <div class="form-group" style="display:flex; align-items:flex-end; padding-bottom:8px;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" name="es_receta_afinada" style="width:auto;">
+          ★ Marcar como receta afinada
+        </label>
+      </div>
       <div class="form-group full">
         <label>Notas de la Sesión</label>
-        <textarea name="notas" placeholder="Ej. Molienda fina, agua a 94°C. La taza resultó brillante con acidez cítrica y final limpio..."></textarea>
+        <textarea name="notas" placeholder="Ej. Bloom 30ml·50s, 2 pulsos ~97ml center pours. La taza resultó brillante con acidez cítrica y final limpio..."></textarea>
       </div>
     </div>
     <div class="form-actions">
       <button type="submit" class="btn btn-primary">Guardar Sesión</button>
     </div>
   </form>
+</div>
+
+<div style="display:flex; gap:8px; margin-bottom:16px;">
+  <a href="/sesiones" class="btn btn-sm {{ 'btn-primary' if not solo_afinadas else 'btn-ghost' }}">Todas</a>
+  <a href="/sesiones?afinadas=1" class="btn btn-sm {{ 'btn-primary' if solo_afinadas else 'btn-ghost' }}">★ Solo recetas afinadas</a>
 </div>
 
 {% if sesiones %}
@@ -60,6 +87,8 @@
         <th>Fecha</th>
         <th>Café</th>
         <th>Método</th>
+        <th>Receta</th>
+        <th>Temp · Tiempo</th>
         <th>Puntuación</th>
         <th>Notas</th>
         <th></th>
@@ -69,10 +98,23 @@
       {% for s in sesiones %}
       <tr>
         <td class="td-muted">{{ s.fecha or '—' }}</td>
-        <td><strong>{{ s.cafe_nombre or '—' }}</strong></td>
+        <td>
+          {% if s.es_receta_afinada %}<span title="Receta afinada">★</span>{% endif %}
+          <strong>{{ s.cafe_nombre or '—' }}</strong>
+        </td>
         <td>
           {% if s.metodo %}
             <span class="badge badge-{{ s.metodo | lower | replace(' ', '-') }}">{{ s.metodo }}</span>
+          {% else %}—{% endif %}
+        </td>
+        <td class="td-muted">
+          {% if s.dosis_cafe or s.agua_ml %}
+            {{ (s.dosis_cafe | round(1)) if s.dosis_cafe else '—' }}g / {{ s.agua_ml or '—' }}ml
+          {% else %}—{% endif %}
+        </td>
+        <td class="td-muted">
+          {% if s.temperatura or s.tiempo_total %}
+            {{ (s.temperatura ~ '°C') if s.temperatura else '—' }} · {{ s.tiempo_total or '—' }}
           {% else %}—{% endif %}
         </td>
         <td>

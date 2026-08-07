@@ -5,7 +5,7 @@ DB = os.path.join(os.path.dirname(__file__), 'coffeelab.db')
 def run():
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
-    con.executescript("DELETE FROM sesiones; DELETE FROM recetas; DELETE FROM cafes; DELETE FROM equipo;")
+    con.executescript("DELETE FROM sesiones; DELETE FROM cafes; DELETE FROM equipo;")
 
     # ── EQUIPO ─────────────────────────────────────────────────────────────
     equipo = [
@@ -25,7 +25,7 @@ def run():
     print(f'  ✓ {len(equipo)} equipos')
 
     # ── CAFÉS ──────────────────────────────────────────────────────────────
-    # (nombre, roaster, pais_origen, proceso, perfil_taza, fecha_compra, estado, puntuacion)
+    # (nombre, roaster, pais_origen, proceso, perfil_taza, fecha_tostado, estado, puntuacion)
     cafes = [
         # ABIERTOS
         ('Javier Salas El Renacer',         'Prodigal',     'Colombia',      'lavado',  'Anaerobic washed Gesha. Mol 40 · 90°C.',                                                         None,         'en_stock', None),
@@ -65,7 +65,7 @@ def run():
         ('El Burro Lot F',                   'September',    'Panamá',        'natural', 'Natural Gesha Panamá. Pasado peak a 3 meses. Flores faint, vainilla leve. Flat y ácido al enfriar — lección de frescura.', None, 'terminado', 3.0),
         ('Jairo Arcila',                     'FIL',          'Colombia',      'natural', 'Aerobic natural 5 meses. Pineapple, dark chocolate.',                                            None,         'terminado', None),
     ]
-    con.executemany('INSERT INTO cafes (nombre,roaster,pais_origen,proceso,perfil_taza,fecha_compra,estado,puntuacion) VALUES (?,?,?,?,?,?,?,?)', cafes)
+    con.executemany('INSERT INTO cafes (nombre,roaster,pais_origen,proceso,perfil_taza,fecha_tostado,estado,puntuacion) VALUES (?,?,?,?,?,?,?,?)', cafes)
     print(f'  ✓ {len(cafes)} cafés')
 
     def cid(nombre):
@@ -88,8 +88,11 @@ def run():
         (cid('Las Perlitas'),             'V60',      30.0, 450, 93, '3:15–3:45',
          'Plantilla V60 30g washed. Bloom 60ml · 45s. 3 pulsos ~130ml. Mol 40.'),
     ]
-    con.executemany('INSERT INTO recetas (cafe_id,metodo,dosis_cafe,agua_ml,temperatura,tiempo_total,notas) VALUES (?,?,?,?,?,?,?)', recetas)
-    print(f'  ✓ {len(recetas)} recetas')
+    con.executemany(
+        'INSERT INTO sesiones (cafe_id,metodo,dosis_cafe,agua_ml,temperatura,tiempo_total,notas,es_receta_afinada) VALUES (?,?,?,?,?,?,?,1)',
+        recetas
+    )
+    print(f'  ✓ {len(recetas)} recetas afinadas')
 
     # ── SESIONES (Recipe Log) ───────────────────────────────────────────────
     sesiones = [
