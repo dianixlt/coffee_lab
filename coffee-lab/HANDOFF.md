@@ -28,6 +28,27 @@ Cuenta PythonAnywhere: `dianixlt` (email: dianixlt@gmail.com)
 
 ---
 
+## ⚠️ Estructura de carpetas en PythonAnywhere (leer antes de correr scripts sueltos)
+
+El repo local (`~/Proyectos/experimentos/mi-primer-proyecto`) es en realidad un monorepo que
+también contiene un proyecto viejo sin relación (`dashboard.py`, `hola.py`, `ventas.csv`), con
+`coffee-lab/` como subcarpeta. Ese mismo repo es el que está conectado al remoto de GitHub
+`coffee_lab`, así que cuando clonas/pulleas en PythonAnywhere en `~/coffee_lab`, **la app real
+(`app.py`, `coffeelab.db`, `templates/`, `static/`) vive un nivel más adentro, en
+`~/coffee_lab/coffee-lab/`** — no directo en `~/coffee_lab/`.
+
+Si corres algo desde `~/coffee_lab` a secas (un script, `sqlite3.connect('coffeelab.db')`, etc.),
+Python no da error claro — como `coffeelab.db` no existe ahí, SQLite **crea un archivo nuevo y
+vacío** en la ruta equivocada, y cualquier query sobre `cafes`/`sesiones` falla con
+`no such table`. Ya pasó una vez (agosto 2026) al correr un script de importación. Antes de
+correr cualquier cosa suelta en consola PA:
+
+```
+cd ~/coffee_lab/coffee-lab
+```
+
+---
+
 ## Estructura relevante
 
 ```
@@ -39,13 +60,18 @@ coffee-lab/
 │   ├── base.html        ← sidebar + nav + flash messages
 │   ├── learning.html    ← 10 resource cards estáticas (próximo desarrollo)
 │   ├── cafes.html
-│   ├── recetas.html
 │   ├── equipo.html
-│   └── sesiones.html
+│   ├── sesiones.html    ← sección unificada "Recetas y Sesiones" (ver Changelog)
+│   ├── edit_cafe.html
+│   ├── edit_equipo.html
+│   └── edit_sesion.html
 └── static/
     ├── style.css
     └── script.js
 ```
+
+Nota: `recetas.html` y `edit_receta.html` ya no existen — la sección Recetas se fusionó con
+Sesiones (ver Changelog 2026-08-07).
 
 ---
 
@@ -89,3 +115,6 @@ agregar tablas a la DB y rutas CRUD.
 | 2026-08-03 | Deploy a PythonAnywhere (plan Beginner gratuito) |
 | 2026-08-03 | Preparación producción: SECRET_KEY por env var, init_db() al importar, requirements.txt |
 | 2026-08-03 | Push a GitHub del commit de producción |
+| 2026-08-06 | Cafés: agregado `varietal` y `gramaje` (peso del paquete, g), `fecha_compra` renombrada a `fecha_tostado`, agregado `notas_adicionales`, `proceso` expandido (Anaerobic, Anaerobic Lavado, Semi-lavado, Maceración Carbónica, Cofermentado, + "Otro" con texto libre) |
+| 2026-08-07 | Fusión de Recetas y Sesiones en una sola sección ("Recetas y Sesiones", ruta `/sesiones`) — `recetas` se migró a `sesiones` (nuevas columnas `dosis_cafe`, `agua_ml`, `temperatura`, `tiempo_total`, `es_receta_afinada`) y se eliminó la tabla `recetas`. Ruta `/recetas` ya no existe |
+| 2026-08-07 | Importados 25 cafés terminados que faltaban (colección Mutante + Onyx/La Cabra/Rogue Wave/Tanat), rescatados del Project de claude.ai — biblioteca pasó de 34 a 59 cafés. Enriquecidos 17 cafés existentes con varietal/gramaje. Script de importación (`import_extra.py`) fue de un solo uso y ya se eliminó del repo |
