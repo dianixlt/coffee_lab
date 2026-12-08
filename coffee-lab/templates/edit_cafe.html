@@ -67,6 +67,14 @@
           <label>Gramaje del Paquete (g)</label>
           <input type="number" name="gramaje" min="0" step="1" value="{{ cafe.gramaje | int if cafe.gramaje else '' }}">
         </div>
+        <div class="form-group">
+          <label>Nivel de Tostado</label>
+          <input type="text" name="nivel_tostado" value="{{ cafe.nivel_tostado or '' }}" placeholder="Ej. Light, Medium, Extremely light roast...">
+        </div>
+        <div class="form-group">
+          <label>Café Disponible (g restantes)</label>
+          <input type="number" name="gramos_restantes" min="0" step="1" value="{{ cafe.gramos_restantes | int if cafe.gramos_restantes is not none else '' }}">
+        </div>
         <div class="form-group full">
           <label>Perfil de Taza / Notas de Cata</label>
           <textarea name="perfil_taza">{{ cafe.perfil_taza or '' }}</textarea>

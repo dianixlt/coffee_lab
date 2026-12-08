@@ -67,6 +67,14 @@
         <label>Gramaje del Paquete (g)</label>
         <input type="number" name="gramaje" min="0" step="1" placeholder="Ej. 250">
       </div>
+      <div class="form-group">
+        <label>Nivel de Tostado</label>
+        <input type="text" name="nivel_tostado" placeholder="Ej. Light, Medium, Extremely light roast...">
+      </div>
+      <div class="form-group">
+        <label>Café Disponible (g restantes)</label>
+        <input type="number" name="gramos_restantes" min="0" step="1" placeholder="Ej. 150">
+      </div>
       <div class="form-group full">
         <label>Perfil de Taza / Notas de Cata</label>
         <textarea name="perfil_taza" placeholder="Ej. Durazno, jazmín, chocolate negro, acidez brillante, cuerpo sedoso..."></textarea>
@@ -124,8 +132,11 @@
       {% if c.fecha_tostado %}
         <span>Tostado: {{ c.fecha_tostado }}</span>
       {% endif %}
+      {% if c.nivel_tostado %}
+        <span>{{ c.nivel_tostado }}</span>
+      {% endif %}
       {% if c.gramaje %}
-        <span>{{ c.gramaje | int }}g</span>
+        <span>{{ c.gramaje | int }}g{% if c.gramos_restantes is not none %} ({{ c.gramos_restantes | int }}g restantes){% endif %}</span>
       {% endif %}
     </div>
     <div class="card-actions">

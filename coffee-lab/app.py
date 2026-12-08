@@ -28,7 +28,9 @@ def init_db():
             notas_adicionales TEXT,
             fecha_tostado TEXT,
             estado TEXT DEFAULT 'en_stock',
-            puntuacion REAL
+            puntuacion REAL,
+            nivel_tostado TEXT,
+            gramos_restantes REAL
         );
         CREATE TABLE IF NOT EXISTS equipo (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -60,6 +62,8 @@ def init_db():
         'ALTER TABLE cafes ADD COLUMN gramaje REAL',
         'ALTER TABLE cafes ADD COLUMN notas_adicionales TEXT',
         'ALTER TABLE cafes RENAME COLUMN fecha_compra TO fecha_tostado',
+        'ALTER TABLE cafes ADD COLUMN nivel_tostado TEXT',
+        'ALTER TABLE cafes ADD COLUMN gramos_restantes REAL',
         'ALTER TABLE sesiones ADD COLUMN dosis_cafe REAL',
         'ALTER TABLE sesiones ADD COLUMN agua_ml INTEGER',
         'ALTER TABLE sesiones ADD COLUMN temperatura INTEGER',
@@ -115,13 +119,14 @@ def cafes():
 def add_cafe():
     con = db()
     con.execute(
-        'INSERT INTO cafes (nombre,roaster,pais_origen,proceso,varietal,gramaje,perfil_taza,notas_adicionales,fecha_tostado,estado,puntuacion) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO cafes (nombre,roaster,pais_origen,proceso,varietal,gramaje,perfil_taza,notas_adicionales,fecha_tostado,estado,puntuacion,nivel_tostado,gramos_restantes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
         (request.form['nombre'], request.form['roaster'], request.form['pais_origen'],
          resolve_proceso(request.form), request.form.get('varietal', ''),
          request.form['gramaje'] or None,
          request.form['perfil_taza'], request.form.get('notas_adicionales', ''),
          request.form['fecha_tostado'],
-         request.form['estado'], request.form['puntuacion'] or None)
+         request.form['estado'], request.form['puntuacion'] or None,
+         request.form.get('nivel_tostado', ''), request.form.get('gramos_restantes') or None)
     )
     con.commit(); con.close()
     flash('Café agregado.', 'success')
@@ -133,13 +138,14 @@ def edit_cafe(id):
     con = db()
     if request.method == 'POST':
         con.execute(
-            'UPDATE cafes SET nombre=?,roaster=?,pais_origen=?,proceso=?,varietal=?,gramaje=?,perfil_taza=?,notas_adicionales=?,fecha_tostado=?,estado=?,puntuacion=? WHERE id=?',
+            'UPDATE cafes SET nombre=?,roaster=?,pais_origen=?,proceso=?,varietal=?,gramaje=?,perfil_taza=?,notas_adicionales=?,fecha_tostado=?,estado=?,puntuacion=?,nivel_tostado=?,gramos_restantes=? WHERE id=?',
             (request.form['nombre'], request.form['roaster'], request.form['pais_origen'],
              resolve_proceso(request.form), request.form.get('varietal', ''),
              request.form['gramaje'] or None,
              request.form['perfil_taza'], request.form.get('notas_adicionales', ''),
              request.form['fecha_tostado'],
-             request.form['estado'], request.form['puntuacion'] or None, id)
+             request.form['estado'], request.form['puntuacion'] or None,
+             request.form.get('nivel_tostado', ''), request.form.get('gramos_restantes') or None, id)
         )
         con.commit(); con.close()
         flash('Café actualizado.', 'success')
