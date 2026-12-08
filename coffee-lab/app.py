@@ -52,6 +52,12 @@ def init_db():
             es_receta_afinada INTEGER DEFAULT 0,
             notas TEXT,
             puntuacion REAL,
+            tipo TEXT,
+            ratio TEXT,
+            molino TEXT,
+            molienda TEXT,
+            bloom TEXT,
+            vertido TEXT,
             FOREIGN KEY (cafe_id) REFERENCES cafes(id)
         );
     """)
@@ -69,6 +75,12 @@ def init_db():
         'ALTER TABLE sesiones ADD COLUMN temperatura INTEGER',
         'ALTER TABLE sesiones ADD COLUMN tiempo_total TEXT',
         'ALTER TABLE sesiones ADD COLUMN es_receta_afinada INTEGER DEFAULT 0',
+        'ALTER TABLE sesiones ADD COLUMN tipo TEXT',
+        'ALTER TABLE sesiones ADD COLUMN ratio TEXT',
+        'ALTER TABLE sesiones ADD COLUMN molino TEXT',
+        'ALTER TABLE sesiones ADD COLUMN molienda TEXT',
+        'ALTER TABLE sesiones ADD COLUMN bloom TEXT',
+        'ALTER TABLE sesiones ADD COLUMN vertido TEXT',
     ):
         try:
             con.execute(stmt)
@@ -231,12 +243,15 @@ def sesiones():
 def add_sesion():
     con = db()
     con.execute(
-        'INSERT INTO sesiones (cafe_id,metodo,fecha,dosis_cafe,agua_ml,temperatura,tiempo_total,es_receta_afinada,notas,puntuacion) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO sesiones (cafe_id,metodo,fecha,dosis_cafe,agua_ml,temperatura,tiempo_total,es_receta_afinada,notas,puntuacion,tipo,ratio,molino,molienda,bloom,vertido) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         (request.form['cafe_id'] or None, request.form['metodo'], request.form['fecha'],
          request.form['dosis_cafe'] or None, request.form['agua_ml'] or None,
          request.form['temperatura'] or None, request.form['tiempo_total'],
          1 if request.form.get('es_receta_afinada') else 0,
-         request.form['notas'], request.form['puntuacion'] or None)
+         request.form['notas'], request.form['puntuacion'] or None,
+         request.form.get('tipo', ''), request.form.get('ratio', ''),
+         request.form.get('molino', ''), request.form.get('molienda', ''),
+         request.form.get('bloom', ''), request.form.get('vertido', ''))
     )
     con.commit(); con.close()
     flash('Sesión registrada.', 'success')
@@ -248,12 +263,15 @@ def edit_sesion(id):
     con = db()
     if request.method == 'POST':
         con.execute(
-            'UPDATE sesiones SET cafe_id=?,metodo=?,fecha=?,dosis_cafe=?,agua_ml=?,temperatura=?,tiempo_total=?,es_receta_afinada=?,notas=?,puntuacion=? WHERE id=?',
+            'UPDATE sesiones SET cafe_id=?,metodo=?,fecha=?,dosis_cafe=?,agua_ml=?,temperatura=?,tiempo_total=?,es_receta_afinada=?,notas=?,puntuacion=?,tipo=?,ratio=?,molino=?,molienda=?,bloom=?,vertido=? WHERE id=?',
             (request.form['cafe_id'] or None, request.form['metodo'], request.form['fecha'],
              request.form['dosis_cafe'] or None, request.form['agua_ml'] or None,
              request.form['temperatura'] or None, request.form['tiempo_total'],
              1 if request.form.get('es_receta_afinada') else 0,
-             request.form['notas'], request.form['puntuacion'] or None, id)
+             request.form['notas'], request.form['puntuacion'] or None,
+             request.form.get('tipo', ''), request.form.get('ratio', ''),
+             request.form.get('molino', ''), request.form.get('molienda', ''),
+             request.form.get('bloom', ''), request.form.get('vertido', ''), id)
         )
         con.commit(); con.close()
         flash('Sesión actualizada.', 'success')

@@ -38,6 +38,15 @@
         <input type="date" name="fecha">
       </div>
       <div class="form-group">
+        <label>Tipo</label>
+        <select name="tipo">
+          <option value="">— seleccionar —</option>
+          <option value="registrada">Registrada</option>
+          <option value="sugerida">Sugerida</option>
+          <option value="plantilla">Plantilla</option>
+        </select>
+      </div>
+      <div class="form-group">
         <label>Dosis de Café (g)</label>
         <input type="number" name="dosis_cafe" step="0.1" placeholder="15.0">
       </div>
@@ -46,8 +55,28 @@
         <input type="number" name="agua_ml" placeholder="225">
       </div>
       <div class="form-group">
+        <label>Ratio</label>
+        <input type="text" name="ratio" placeholder="Ej. 1:15">
+      </div>
+      <div class="form-group">
+        <label>Molino</label>
+        <input type="text" name="molino" placeholder="Ej. Epeios, Ode Gen 2">
+      </div>
+      <div class="form-group">
+        <label>Molienda</label>
+        <input type="text" name="molienda" placeholder="Ej. 38, 4.0–4.2">
+      </div>
+      <div class="form-group">
         <label>Temperatura (°C)</label>
         <input type="number" name="temperatura" min="70" max="100" placeholder="92">
+      </div>
+      <div class="form-group">
+        <label>Bloom</label>
+        <input type="text" name="bloom" placeholder="Ej. 50ml · 45s">
+      </div>
+      <div class="form-group">
+        <label>Vertido</label>
+        <input type="text" name="vertido" placeholder="Ej. 3 pulsos ~108ml">
       </div>
       <div class="form-group">
         <label>Tiempo Total</label>
@@ -85,9 +114,11 @@
     <thead>
       <tr>
         <th>Fecha</th>
+        <th>Tipo</th>
         <th>Café</th>
         <th>Método</th>
         <th>Receta</th>
+        <th>Ratio · Molienda</th>
         <th>Temp · Tiempo</th>
         <th>Puntuación</th>
         <th>Notas</th>
@@ -98,6 +129,7 @@
       {% for s in sesiones %}
       <tr>
         <td class="td-muted">{{ s.fecha or '—' }}</td>
+        <td class="td-muted">{{ s.tipo | title if s.tipo else '—' }}</td>
         <td>
           {% if s.es_receta_afinada %}<span title="Receta afinada">★</span>{% endif %}
           <strong>{{ s.cafe_nombre or '—' }}</strong>
@@ -113,6 +145,9 @@
           {% else %}—{% endif %}
         </td>
         <td class="td-muted">
+          {{ s.ratio or '—' }} · {{ s.molino or '—' }} {{ s.molienda or '' }}
+        </td>
+        <td class="td-muted">
           {% if s.temperatura or s.tiempo_total %}
             {{ (s.temperatura ~ '°C') if s.temperatura else '—' }} · {{ s.tiempo_total or '—' }}
           {% else %}—{% endif %}
@@ -125,7 +160,10 @@
             </span>
           {% else %}—{% endif %}
         </td>
-        <td class="td-notes">{{ s.notas or '—' }}</td>
+        <td class="td-notes">
+          {% if s.bloom or s.vertido %}<div><small>{{ s.bloom or '' }} {{ s.vertido or '' }}</small></div>{% endif %}
+          {{ s.notas or '—' }}
+        </td>
         <td>
           <div style="display:flex; gap:6px;">
             <a href="/sesiones/edit/{{ s.id }}" class="btn btn-ghost btn-sm">Editar</a>

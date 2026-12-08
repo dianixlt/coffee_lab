@@ -33,6 +33,15 @@
           <input type="date" name="fecha" value="{{ sesion.fecha or '' }}">
         </div>
         <div class="form-group">
+          <label>Tipo</label>
+          <select name="tipo">
+            <option value="">— seleccionar —</option>
+            <option value="registrada" {{ 'selected' if sesion.tipo == 'registrada' }}>Registrada</option>
+            <option value="sugerida"   {{ 'selected' if sesion.tipo == 'sugerida' }}>Sugerida</option>
+            <option value="plantilla"  {{ 'selected' if sesion.tipo == 'plantilla' }}>Plantilla</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label>Dosis de Café (g)</label>
           <input type="number" name="dosis_cafe" step="0.1" value="{{ sesion.dosis_cafe or '' }}">
         </div>
@@ -41,8 +50,28 @@
           <input type="number" name="agua_ml" value="{{ sesion.agua_ml or '' }}">
         </div>
         <div class="form-group">
+          <label>Ratio</label>
+          <input type="text" name="ratio" value="{{ sesion.ratio or '' }}">
+        </div>
+        <div class="form-group">
+          <label>Molino</label>
+          <input type="text" name="molino" value="{{ sesion.molino or '' }}">
+        </div>
+        <div class="form-group">
+          <label>Molienda</label>
+          <input type="text" name="molienda" value="{{ sesion.molienda or '' }}">
+        </div>
+        <div class="form-group">
           <label>Temperatura (°C)</label>
           <input type="number" name="temperatura" value="{{ sesion.temperatura or '' }}">
+        </div>
+        <div class="form-group">
+          <label>Bloom</label>
+          <input type="text" name="bloom" value="{{ sesion.bloom or '' }}">
+        </div>
+        <div class="form-group">
+          <label>Vertido</label>
+          <input type="text" name="vertido" value="{{ sesion.vertido or '' }}">
         </div>
         <div class="form-group">
           <label>Tiempo Total</label>
